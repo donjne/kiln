@@ -34,7 +34,7 @@ pub struct Tokenizer {
 
 impl Tokenizer {
     pub fn new(input: String) -> Self {
-        let mut tokenizer = Self {
+        let tokenizer = Self {
             current_char: input.chars().next(),
             input,
             position: 0,
@@ -73,10 +73,11 @@ impl Tokenizer {
                     tokens.push(Token::Not);
                     self.advance();
                 }
-                // Variables, word operators, and constants
-                ch if ch.is_alphabetic() || ch == '_' => {
+                // Variables, word operators, constants and potential invalid variable names
+                ch if ch.is_alphabetic() || ch == '_' || ch.is_ascii_digit() => {
+                    let start_pos = self.position;
                     let word = self.read_word()?;
-                    let token = self.classify_word(word)?;
+                    let token = self.classify_word(word, start_pos)?;
                     tokens.push(token);
                 }
                 // Invalid characters
@@ -103,7 +104,7 @@ impl Tokenizer {
     }
 
     fn read_word(&mut self) -> ParseResult<String> {
-        let start_position = self.position;
+        let start_position = self.position; 
         let mut word = String::new();
 
         while let Some(ch) = self.current_char {
@@ -122,8 +123,6 @@ impl Tokenizer {
                 self.input.clone(),
             ));
         }
-
-        // Validate variable name rules
         if let Some(first_char) = word.chars().next() {
             if first_char.is_ascii_digit() {
                 return Err(ParseError::invalid_variable_name(
@@ -138,27 +137,28 @@ impl Tokenizer {
         Ok(word)
     }
 
-    fn classify_word(&self, word: String) -> ParseResult<Token> {
+    fn classify_word(&self, word: String, start_position: usize) -> ParseResult<Token> {
+        // Checking for reserved keywords (case-sensitive)
+        match word.as_str() {
+            "and" | "or" | "not" | "true" | "false" => {
+                return Err(ParseError::invalid_variable_name(
+                    word.clone(),
+                    format!("'{}' is a reserved keyword", word),
+                    start_position, 
+                    self.input.clone(),
+                ));
+            }
+            _ => {}
+        }
+
+        // Now checking for operators and constants (case-insensitive)
         match word.to_uppercase().as_str() {
             "AND" => Ok(Token::And),
             "OR" => Ok(Token::Or),
             "NOT" => Ok(Token::Not),
             "TRUE" => Ok(Token::Constant(true)),
             "FALSE" => Ok(Token::Constant(false)),
-            _ => {
-                // Check for reserved keywords we don't want as variables
-                match word.as_str() {
-                    "and" | "or" | "not" | "true" | "false" => {
-                        Err(ParseError::invalid_variable_name(
-                            word.clone(),
-                            format!("'{}' is a reserved keyword", word),
-                            self.position - word.len(),
-                            self.input.clone(),
-                        ))
-                    }
-                    _ => Ok(Token::Variable(word)),
-                }
-            }
+            _ => Ok(Token::Variable(word)),
         }
     }
 }

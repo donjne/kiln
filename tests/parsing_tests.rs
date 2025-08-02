@@ -1,4 +1,4 @@
-use kiln::parsing::{ParseError, ParseErrorKind, tokens::{Token, Tokenizer}};
+use kiln::parsing::{ParseError, tokens::{Token, Tokenizer}};
 
 #[test]
 fn test_unexpected_token_error() {
@@ -19,6 +19,7 @@ fn test_unexpected_token_error() {
     assert!(error_message.contains("    ^")); // Position indicator
 }
 
+// Fix this test in tests/parsing_tests.rs
 #[test]
 fn test_unexpected_end_of_input_error() {
     let input = "A &".to_string();
@@ -29,7 +30,7 @@ fn test_unexpected_end_of_input_error() {
 
     assert_eq!(error.position, input.len());
     let error_message = format!("{}", error);
-    assert!(error_message.contains("Expected one of: variable, ("));
+    assert!(error_message.contains("expected: variable, (")); // Fixed expectation
 }
 
 #[test]

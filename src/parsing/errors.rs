@@ -29,6 +29,31 @@ pub enum ParseErrorKind {
     },
 }
 
+impl fmt::Display for ParseErrorKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ParseErrorKind::UnexpectedToken { found, expected } => {
+                write!(f, "Unexpected token '{}', expected: {}", found, expected.join(", "))
+            }
+            ParseErrorKind::UnexpectedEndOfInput { expected } => {
+                write!(f, "Unexpected end of input, expected: {}", expected.join(", "))
+            }
+            ParseErrorKind::InvalidCharacter { character } => {
+                write!(f, "Invalid character '{}'", character)
+            }
+            ParseErrorKind::MismatchedParentheses { opening_position: _ } => {
+                write!(f, "Mismatched parentheses")
+            }
+            ParseErrorKind::EmptyExpression => {
+                write!(f, "Empty expression")
+            }
+            ParseErrorKind::InvalidVariableName { name, reason } => {
+                write!(f, "Invalid variable name '{}': {}", name, reason)
+            }
+        }
+    }
+}
+
 impl ParseError {
     pub fn new(kind: ParseErrorKind, position: usize, input: String) -> Self {
         Self {
@@ -108,7 +133,7 @@ impl ParseError {
 
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "Parse error at position {}: {:?}", self.position, self.kind)?;
+        writeln!(f, "Parse error at position {}: {}", self.position, self.kind)?;
         writeln!(f, "Input: {}", self.input)?;
         writeln!(f, "       {}", self.position_indicator())?;
         
