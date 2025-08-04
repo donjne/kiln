@@ -151,7 +151,7 @@ impl Tokenizer {
             _ => {}
         }
 
-        // Now checking for operators and constants (case-insensitive)
+        // Checking for operators and constants (case-insensitive)
         match word.to_uppercase().as_str() {
             "AND" => Ok(Token::And),
             "OR" => Ok(Token::Or),
